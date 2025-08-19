@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:./dev.db
+    volumes:
+      - ./dev.db:/app/dev.db
+      - ./prisma:/app/prisma
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - db-setup
+
+  db-setup:
+    build: .
+    command: npx prisma migrate deploy
+    environment:
+      - DATABASE_URL=file:./dev.db
+    volumes:
+      - ./dev.db:/app/dev.db
+      - ./prisma:/app/prisma
+    restart: "no"
